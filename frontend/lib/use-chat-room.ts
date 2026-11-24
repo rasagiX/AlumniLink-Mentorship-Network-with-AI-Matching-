@@ -150,10 +150,11 @@ export function useChatRoom(cycleId: string, chatWsUrl: string | null) {
         if (pingTimerRef.current) clearInterval(pingTimerRef.current);
         if (wsRef.current !== ws || stale()) return;
         wsRef.current = null;
-        // 4001 = invalid ticket; 4009 = replaced — both terminal
-        if (ev.code === 4001 || ev.code === 4009) {
+        // 4009 = replaced by another tab — terminal
+        if (ev.code === 4009) {
           setStatus("error");
         } else {
+          // For all other codes including 4001 (expired ticket), retry
           scheduleReconnect();
         }
       };

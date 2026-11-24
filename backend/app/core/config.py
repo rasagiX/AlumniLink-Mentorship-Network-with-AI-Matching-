@@ -31,9 +31,7 @@ class Settings(BaseSettings):
     SUPABASE_BUCKET: str = "alumnilink"
 
     # ── WebRTC video classes ───────────────────────────────────────────────
-    # Seconds a signaling ticket stays valid. Browser fetches one right
-    # before opening the WebSocket, so this only needs to cover that gap.
-    VIDEO_TICKET_TTL_SECONDS: int = 60
+    VIDEO_TICKET_TTL_SECONDS: int = 3600  # 1 hour — long enough for full class
     # STUN is enough for local testing. Production NEEDS a TURN server too —
     # without it, users behind strict NATs / campus firewalls cannot connect.
     # List-valued settings are JSON in .env:

@@ -395,8 +395,9 @@ async def chat_ws(
                 if not text:
                     continue
 
-                # Persist
+                # Persist and echo back
                 db = next(get_db())
+                out = None
                 try:
                     record = ChatMessage(
                         id=str(uuid.uuid4()),
@@ -410,8 +411,23 @@ async def chat_ws(
                     db.commit()
                     db.refresh(record)
                     out = _msg_out(record).model_dump()
+                except Exception:
+                    logger.exception("Failed to persist chat message")
                 finally:
                     db.close()
+
+                if out is None:
+                    # Persist failed — still echo locally so sender sees their message
+                    import datetime
+                    out = {
+                        "id": str(uuid.uuid4()),
+                        "cycle_id": cycle_id,
+                        "sender_id": me.user_id,
+                        "sender_name": me.name,
+                        "sender_role": me.class_role,
+                        "text": text,
+                        "sent_at": datetime.datetime.utcnow().isoformat(),
+                    }
 
                 # Echo back to sender + broadcast to peers
                 envelope = {"type": "chat-message", "message": out}
