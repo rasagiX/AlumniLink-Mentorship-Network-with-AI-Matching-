@@ -350,7 +350,8 @@ export function useVideoRoom(cycleId: string) {
       iceServersRef.current = t.iceServers;
       setMe(t.me);
       setPeer((prev) => prev ?? t.peer);
-      setChatWsUrl(t.chatWsUrl);
+      // Append the chat ticket to the URL so useChatRoom can authenticate
+      setChatWsUrl(`${t.chatWsUrl}?ticket=${encodeURIComponent(t.chatTicket)}`);
       setStatus("connecting");
       const ws = new WebSocket(`${t.wsUrl}?ticket=${encodeURIComponent(t.ticket)}`);
       wsRef.current = ws;
