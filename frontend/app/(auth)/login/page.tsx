@@ -60,7 +60,7 @@ const alumniSchema = z.object({
                     message: collegeEmailMsg,
                   }),
   password:     z.string().min(8, "At least 8 characters"),
-  year:         z.coerce.number().min(2, "Must be 2nd year or above").max(6).optional().or(z.literal("").transform(() => undefined)),
+  year:         z.coerce.number().min(2, "Must be 2nd year or above").max(4, "Must be 4th year or below").optional().or(z.literal("").transform(() => undefined)),
   title:        z.string().optional(),
   company:      z.string().optional(),
   domain:       z.string().optional(),
@@ -390,12 +390,12 @@ export default function AuthPage() {
                   </div>
                   {/* Year field — only for student mentors */}
                   <div className="col-span-2">
-                    <Field label="Year of study (optional — for student mentors only)" error={alumniForm.formState.errors.year?.message}>
-                      <Input id="a-year" type="number" min={2} max={6} placeholder="e.g. 2 (leave blank if you are a graduated alumni)" {...alumniForm.register("year")} />
+                    <Field label="Year of study (optional — for peer mentors only)" error={alumniForm.formState.errors.year?.message}>
+                      <Input id="a-year" type="number" min={2} max={4} placeholder="Enter 2, 3, or 4 (leave blank if you are a graduated alumni)" {...alumniForm.register("year")} />
                     </Field>
                     <p className="mt-1.5 text-[11px] text-muted/60">
-                      Are you a <strong className="text-ink/70">current student</strong> (2nd year+) applying as a peer mentor? Enter your year. Leave blank if you are a <strong className="text-ink/70">graduated alumni</strong>.
-                      First year students are not eligible.
+                      Are you a <strong className="text-ink/70">current student</strong> (2nd–4th year) applying as a peer mentor? Enter your year. Leave blank if you are a <strong className="text-ink/70">graduated alumni</strong>.
+                      1st year students are not eligible.
                     </p>
                   </div>
                   <div>

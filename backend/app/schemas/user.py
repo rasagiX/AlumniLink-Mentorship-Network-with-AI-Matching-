@@ -36,7 +36,7 @@ class AlumniRegisterRequest(BaseModel):
 
     Rules:
     - year = None  → graduated alumni  → domain, title, company, linkedin_url REQUIRED
-    - year = 2–6   → student mentor    → professional fields optional, linkedin_url REQUIRED
+    - year = 2–4   → peer mentor       → professional fields optional, linkedin_url REQUIRED
     - linkedin_url is required for everyone
     """
     name: str = Field(min_length=2)
@@ -46,7 +46,7 @@ class AlumniRegisterRequest(BaseModel):
     company: Optional[str] = Field(default=None, max_length=200)
     domain: Optional[str] = Field(default=None, max_length=100)
     linkedin_url: Optional[str] = Field(default=None, max_length=300)
-    year: Optional[int] = Field(default=None, ge=1, le=6)
+    year: Optional[int] = Field(default=None, ge=1, le=4)
 
     @field_validator("email")
     @classmethod
