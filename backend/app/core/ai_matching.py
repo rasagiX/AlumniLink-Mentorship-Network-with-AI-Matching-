@@ -57,7 +57,8 @@ class MentorCandidate:
     bio: Optional[str]
     skills: Optional[str]
     capacity: int
-    similarity: float          # cosine similarity [0, 1]
+    mentor_type: str
+    similarity: float
 
 
 @dataclass
@@ -70,7 +71,8 @@ class MatchRecommendation:
     bio: Optional[str]
     skills: Optional[str]
     capacity: int
-    match_score: int           # 1-100
+    mentor_type: str
+    match_score: int
     match_reasons: list[str]
     suggested_icebreaker: str
     recommended_focus_areas: list[str]
@@ -166,7 +168,7 @@ def vector_search(
     if not query_vector:
         rows_fb = db.execute(text("""
             SELECT m.id, m.name, m.title, m.company, m.domain, m.capacity,
-                   u.bio, u.skills
+                   u.bio, u.skills, m.mentor_type
             FROM mentors m
             LEFT JOIN users u ON u.id = m.user_id
             WHERE m.is_registered = TRUE
@@ -176,7 +178,7 @@ def vector_search(
             MentorCandidate(
                 mentor_id=r[0], name=r[1], title=r[2], company=r[3],
                 domain=r[4], capacity=r[5], bio=r[6], skills=r[7],
-                similarity=0.5,
+                mentor_type=r[8] or "alumni", similarity=0.5,
             )
             for r in rows_fb
         ]
@@ -194,6 +196,7 @@ def vector_search(
             m.capacity,
             u.bio,
             u.skills,
+            m.mentor_type,
             1 - (m.embedding <=> :vec) AS similarity
         FROM mentors m
         LEFT JOIN users u ON u.id = m.user_id
@@ -202,6 +205,33 @@ def vector_search(
         ORDER BY m.embedding <=> :vec
         LIMIT :lim
     """), {"vec": query_vector, "lim": limit}).fetchall()
+
+    if not rows:
+        rows_fb = db.execute(text("""
+            SELECT m.id, m.name, m.title, m.company, m.domain, m.capacity,
+                   u.bio, u.skills, m.mentor_type
+            FROM mentors m
+            LEFT JOIN users u ON u.id = m.user_id
+            WHERE m.is_registered = TRUE
+            LIMIT :lim
+        """), {"lim": limit}).fetchall()
+        return [
+            MentorCandidate(
+                mentor_id=r[0], name=r[1], title=r[2], company=r[3],
+                domain=r[4], capacity=r[5], bio=r[6], skills=r[7],
+                mentor_type=r[8] or "alumni", similarity=0.5,
+            )
+            for r in rows_fb
+        ]
+
+    return [
+        MentorCandidate(
+            mentor_id=r[0], name=r[1], title=r[2], company=r[3],
+            domain=r[4], capacity=r[5], bio=r[6], skills=r[7],
+            mentor_type=r[8] or "alumni", similarity=float(r[9]),
+        )
+        for r in rows
+    ]
 
     if not rows:
         # No embeddings yet — fall back to returning all registered mentors
@@ -347,6 +377,7 @@ def _fallback_recommendations(
         score = max(1, min(100, int(c.similarity * 100)))
         results.append({
             "mentor_id":    c.mentor_id,
+            "mentor_type":  c.mentor_type,
             "match_score":  score,
             "match_reasons": [
                 f"Domain '{c.domain}' aligns with your target role" if c.domain else "Registered mentor in the system",
@@ -423,6 +454,7 @@ def run_matching(
                 bio=c.bio,
                 skills=c.skills,
                 capacity=c.capacity,
+                mentor_type=c.mentor_type,
                 match_score=int(rec.get("match_score", 50)),
                 match_reasons=rec.get("match_reasons", []),
                 suggested_icebreaker=rec.get("suggested_icebreaker", ""),

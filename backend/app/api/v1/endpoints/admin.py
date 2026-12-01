@@ -93,6 +93,8 @@ def list_alumni_applications(
             "company":        a.company,
             "domain":         a.domain,
             "linkedin_url":   a.linkedin_url,
+            "year":           a.year,
+            "applicant_type": "student_mentor" if (a.year is not None and a.year >= 2) else "alumni",
             "status":         a.status,
             "rejection_reason": a.rejection_reason,
             "created_at":     a.created_at.isoformat() if a.created_at else None,
@@ -124,15 +126,20 @@ def approve_alumni_application(
         raise HTTPException(status_code=409, detail="A user account for this email already exists.")
 
     # Create the User
+    # student mentors keep role="mentor" but their user.year is set
     user = User(
         name=app.name,
         email=app.email,
-        password_hash=app.password_hash,   # already bcrypt-hashed at application time
+        password_hash=app.password_hash,
         role="mentor",
         linkedin_url=app.linkedin_url,
+        year=app.year,  # None for alumni, 2–6 for student mentors
     )
     db.add(user)
     db.flush()  # assign user.id
+
+    # Determine mentor type based on year
+    mentor_type = "student_mentor" if (app.year is not None and app.year >= 2) else "alumni"
 
     # Create / link the Mentor roster entry
     mentor = db.query(Mentor).filter(Mentor.email == app.email).first()
@@ -140,6 +147,7 @@ def approve_alumni_application(
         mentor.is_registered = True
         mentor.user_id = user.id
         mentor.name = app.name
+        mentor.mentor_type = mentor_type
         if app.title:   mentor.title   = app.title
         if app.company: mentor.company = app.company
         if app.domain:  mentor.domain  = app.domain
@@ -153,13 +161,18 @@ def approve_alumni_application(
             capacity=2,
             is_registered=True,
             user_id=user.id,
+            mentor_type=mentor_type,
         )
         db.add(mentor)
 
     app.status = "approved"
     db.commit()
 
-    return {"message": f"{app.name} has been approved. They can now log in.", "user_id": user.id}
+    return {
+        "message": f"{app.name} has been approved as {'a student mentor' if mentor_type == 'student_mentor' else 'an alumni mentor'}. They can now log in.",
+        "user_id": user.id,
+        "mentor_type": mentor_type,
+    }
 
 
 class RejectPayload(BaseModel):

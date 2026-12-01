@@ -35,6 +35,7 @@ class MentorDirectoryOut(BaseModel):
     company: Optional[str] = None
     domain: Optional[str] = None
     capacity: int
+    mentor_type: str = "alumni"   # "alumni" | "student_mentor"
 
     class Config:
         from_attributes = True

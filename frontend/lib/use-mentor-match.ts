@@ -12,11 +12,12 @@ export interface MentorMatchItem {
   bio:                     string | null;
   skills:                  string | null;
   capacity:                number;
-  match_score:             number;      // 1–100
+  mentor_type:             string;   // "alumni" | "student_mentor"
+  match_score:             number;   // 1-100
   match_reasons:           string[];
   suggested_icebreaker:    string;
   recommended_focus_areas: string[];
-  similarity:              number;      // 0–1
+  similarity:              number;   // 0-1
 }
 
 export interface MentorMatchResponse {

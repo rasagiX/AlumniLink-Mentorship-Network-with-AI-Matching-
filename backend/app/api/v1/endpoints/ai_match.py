@@ -48,11 +48,12 @@ class MentorMatchItem(BaseModel):
     bio:                     Optional[str]
     skills:                  Optional[str]
     capacity:                int
-    match_score:             int             # 1-100
+    mentor_type:             str = "alumni"   # "alumni" | "student_mentor"
+    match_score:             int
     match_reasons:           List[str]
     suggested_icebreaker:    str
     recommended_focus_areas: List[str]
-    similarity:              float           # raw cosine similarity [0,1]
+    similarity:              float
 
 
 class MentorMatchResponse(BaseModel):
@@ -110,6 +111,7 @@ def ai_match_mentors(
                 bio=r.bio,
                 skills=r.skills,
                 capacity=r.capacity,
+                mentor_type=r.mentor_type,
                 match_score=r.match_score,
                 match_reasons=r.match_reasons,
                 suggested_icebreaker=r.suggested_icebreaker,

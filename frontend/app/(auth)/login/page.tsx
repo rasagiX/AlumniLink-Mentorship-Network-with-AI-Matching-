@@ -60,6 +60,7 @@ const alumniSchema = z.object({
                     message: collegeEmailMsg,
                   }),
   password:     z.string().min(8, "At least 8 characters"),
+  year:         z.coerce.number().min(2, "Must be 2nd year or above").max(6).optional().or(z.literal("").transform(() => undefined)),
   title:        z.string().optional(),
   company:      z.string().optional(),
   domain:       z.string().optional(),
@@ -371,6 +372,16 @@ export default function AuthPage() {
                     <Field label="Choose a password" error={alumniForm.formState.errors.password?.message}>
                       <Input id="a-password" type="password" placeholder="At least 8 characters" autoComplete="new-password" {...alumniForm.register("password")} />
                     </Field>
+                  </div>
+                  {/* Year field — only for student mentors */}
+                  <div className="col-span-2">
+                    <Field label="Year of study (optional — for student mentors only)" error={alumniForm.formState.errors.year?.message}>
+                      <Input id="a-year" type="number" min={2} max={6} placeholder="e.g. 2 (leave blank if you are a graduated alumni)" {...alumniForm.register("year")} />
+                    </Field>
+                    <p className="mt-1.5 text-[11px] text-muted/60">
+                      Are you a <strong className="text-ink/70">current student</strong> (2nd year+) applying as a peer mentor? Enter your year. Leave blank if you are a <strong className="text-ink/70">graduated alumni</strong>.
+                      First year students are not eligible.
+                    </p>
                   </div>
                   <div>
                     <Field label="Job title (optional)">

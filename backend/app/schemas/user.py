@@ -31,7 +31,11 @@ class UserCreate(BaseModel):
 
 
 class AlumniRegisterRequest(BaseModel):
-    """Alumni submit this — creates a pending approval request, NOT an account yet."""
+    """
+    Alumni or student mentor application.
+    - Graduated alumni: year = None (or omitted)
+    - Student mentor: year = 2, 3, 4, 5, or 6 (must be 2nd year minimum)
+    """
     name: str = Field(min_length=2)
     email: EmailStr
     password: str = Field(min_length=8)
@@ -39,11 +43,23 @@ class AlumniRegisterRequest(BaseModel):
     company: Optional[str] = Field(default=None, max_length=200)
     domain: Optional[str] = Field(default=None, max_length=100)
     linkedin_url: Optional[str] = Field(default=None, max_length=300)
+    # Year of study — only for student mentors, leave blank if graduated alumni
+    year: Optional[int] = Field(default=None, ge=1, le=6)
 
     @field_validator("email")
     @classmethod
     def college_email_only(cls, v: str) -> str:
         return _require_college_email(v)
+
+    @field_validator("year")
+    @classmethod
+    def minimum_year(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v < 2:
+            raise ValueError(
+                "You must be in 2nd year or above to apply as a student mentor. "
+                "1st year students are not eligible."
+            )
+        return v
 
 
 class UserLogin(BaseModel):

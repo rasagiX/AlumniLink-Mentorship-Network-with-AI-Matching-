@@ -190,8 +190,11 @@ class Certificate(Base):
 
 class AlumniApplication(Base):
     """
-    Pending alumni registration request — submitted by the alumni themselves.
-    Admin reviews and either approves (creating the User + Mentor rows) or rejects.
+    Pending alumni/student-mentor registration request.
+    Admin reviews and either approves or rejects.
+
+    If year >= 2 and year <= 4, the applicant is a student mentor.
+    If year is None, the applicant is a graduated alumni.
     """
 
     __tablename__ = "alumni_applications"
@@ -199,12 +202,13 @@ class AlumniApplication(Base):
     id = Column(String, primary_key=True, default=_uuid)
     name = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False, index=True)
-    # bcrypt hash stored immediately so the password is ready if approved
     password_hash = Column(String, nullable=False)
     title = Column(String, nullable=True)
     company = Column(String, nullable=True)
     domain = Column(String, nullable=True)
     linkedin_url = Column(String, nullable=True)
+    # Year of study (1–6) — only set for student mentors, NULL for alumni
+    year = Column(Integer, nullable=True)
     # "pending" | "approved" | "rejected"
     status = Column(String, nullable=False, default="pending")
     rejection_reason = Column(Text, nullable=True)

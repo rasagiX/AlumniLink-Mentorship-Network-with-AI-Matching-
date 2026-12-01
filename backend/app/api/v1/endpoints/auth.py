@@ -129,12 +129,15 @@ def register_alumni(payload: AlumniRegisterRequest, db: Session = Depends(get_db
         existing_app.company = payload.company
         existing_app.domain = payload.domain
         existing_app.linkedin_url = payload.linkedin_url
+        existing_app.year = payload.year
         existing_app.status = "pending"
         existing_app.rejection_reason = None
         db.commit()
+        is_student_mentor = payload.year is not None and payload.year >= 2
         return {
             "message": "Your re-application has been submitted. An admin will review it shortly.",
             "status": "pending",
+            "applicant_type": "student mentor" if is_student_mentor else "alumni mentor",
         }
 
     app = AlumniApplication(
@@ -145,12 +148,17 @@ def register_alumni(payload: AlumniRegisterRequest, db: Session = Depends(get_db
         company=payload.company,
         domain=payload.domain,
         linkedin_url=payload.linkedin_url,
+        year=payload.year,
     )
     db.add(app)
     db.commit()
+
+    is_student_mentor = payload.year is not None and payload.year >= 2
+    applicant_type = "student mentor" if is_student_mentor else "alumni mentor"
     return {
-        "message": "Your application has been submitted. An admin will review it shortly.",
+        "message": f"Your {applicant_type} application has been submitted. An admin will review it shortly.",
         "status": "pending",
+        "applicant_type": applicant_type,
     }
 
 

@@ -29,6 +29,7 @@ type DirectoryMentor = {
   company: string | null;
   domain: string | null;
   capacity: number;
+  mentor_type: string;
 };
 
 // ─── Request modal schema ─────────────────────────────────────────────────────
@@ -100,10 +101,15 @@ function AiMatchCard({
           <ScoreBadge score={match.match_score} />
         </div>
 
-        {/* Domain */}
-        {match.domain && (
-          <Badge tone="mentor" className="w-fit">{match.domain}</Badge>
-        )}
+        {/* Domain + mentor type */}
+        <div className="flex flex-wrap gap-2">
+          {match.domain && (
+            <Badge tone="mentor" className="w-fit">{match.domain}</Badge>
+          )}
+          {match.mentor_type === "student_mentor" && (
+            <Badge tone="student" className="w-fit">Student Mentor</Badge>
+          )}
+        </div>
 
         {/* Match reasons */}
         <div className="space-y-1.5">
@@ -179,6 +185,7 @@ function DirectoryCard({
   alreadyRequested: boolean;
   onRequest: () => void;
 }) {
+  const isStudentMentor = mentor.mentor_type === "student_mentor";
   return (
     <Card className="transition-shadow hover:shadow-card-hover">
       <CardContent className="flex flex-col gap-4 p-5">
@@ -187,15 +194,20 @@ function DirectoryCard({
           <div>
             <p className="font-semibold text-ink">{mentor.name}</p>
             <p className="text-xs text-muted/80">
-              {mentor.title ?? "Alumni mentor"}
+              {mentor.title ?? (isStudentMentor ? "Student Mentor" : "Alumni Mentor")}
               {mentor.company ? ` · ${mentor.company}` : ""}
             </p>
           </div>
         </div>
-        {mentor.domain && <Badge tone="mentor" className="w-fit">{mentor.domain}</Badge>}
+        <div className="flex flex-wrap gap-2">
+          {mentor.domain && <Badge tone="mentor" className="w-fit">{mentor.domain}</Badge>}
+          {isStudentMentor && (
+            <Badge tone="student" className="w-fit">Student Mentor</Badge>
+          )}
+        </div>
         <div className="flex items-center gap-2 border-t border-line/40 pt-3 text-xs text-muted/60">
           <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-          Verified · Capacity: {mentor.capacity}
+          Verified · {isStudentMentor ? "Online or Offline" : "Online only"} · Capacity: {mentor.capacity}
         </div>
         {alreadyRequested ? (
           <Button size="sm" variant="outline" disabled className="w-full">
