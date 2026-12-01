@@ -64,7 +64,20 @@ const alumniSchema = z.object({
   title:        z.string().optional(),
   company:      z.string().optional(),
   domain:       z.string().optional(),
-  linkedin_url: z.string().url("Enter a valid LinkedIn URL").optional().or(z.literal("")),
+  linkedin_url: z.string().min(1, "LinkedIn URL is required").url("Enter a valid LinkedIn URL"),
+}).superRefine((data, ctx) => {
+  const isStudentMentor = data.year !== undefined && data.year >= 2;
+  if (!isStudentMentor) {
+    if (!data.domain?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["domain"], message: "Domain is required for alumni" });
+    }
+    if (!data.title?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["title"], message: "Job title is required for alumni" });
+    }
+    if (!data.company?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["company"], message: "Company is required for alumni" });
+    }
+  }
 });
 type AlumniValues = z.infer<typeof alumniSchema>;
 
@@ -207,6 +220,8 @@ export default function AuthPage() {
   const loginForm   = useForm<LoginValues>  ({ resolver: zodResolver(loginSchema)   });
   const studentForm = useForm<StudentValues>({ resolver: zodResolver(studentSchema) });
   const alumniForm  = useForm<AlumniValues> ({ resolver: zodResolver(alumniSchema)  });
+  const alumniYear  = alumniForm.watch("year");
+  const isStudentMentor = alumniYear !== undefined && Number(alumniYear) >= 2;
 
   const clear = () => { setServerError(null); setSuccessMsg(null); };
 
@@ -384,25 +399,30 @@ export default function AuthPage() {
                     </p>
                   </div>
                   <div>
-                    <Field label="Job title (optional)">
+                    <Field label={isStudentMentor ? "Job title (optional)" : "Job title *"} error={alumniForm.formState.errors.title?.message}>
                       <Input id="a-title" placeholder="Senior Engineer" {...alumniForm.register("title")} />
                     </Field>
                   </div>
                   <div>
-                    <Field label="Company (optional)">
+                    <Field label={isStudentMentor ? "Company (optional)" : "Company *"} error={alumniForm.formState.errors.company?.message}>
                       <Input id="a-company" placeholder="Google" {...alumniForm.register("company")} />
                     </Field>
                   </div>
                   <div>
-                    <Field label="Domain (optional)">
+                    <Field label={isStudentMentor ? "Domain (optional)" : "Domain *"} error={alumniForm.formState.errors.domain?.message}>
                       <Input id="a-domain" placeholder="Software Eng." {...alumniForm.register("domain")} />
                     </Field>
                   </div>
                   <div>
-                    <Field label="LinkedIn (optional)" error={alumniForm.formState.errors.linkedin_url?.message}>
-                      <Input id="a-linkedin" type="url" placeholder="linkedin.com/in/…" {...alumniForm.register("linkedin_url")} />
+                    <Field label="LinkedIn URL *" error={alumniForm.formState.errors.linkedin_url?.message}>
+                      <Input id="a-linkedin" type="url" placeholder="https://linkedin.com/in/yourname" {...alumniForm.register("linkedin_url")} />
                     </Field>
                   </div>
+                  {!isStudentMentor && (
+                    <div className="col-span-2 rounded-xl border border-warning/20 bg-warning/[0.07] px-3 py-2.5 text-[11px] text-muted/80">
+                      ⚠️ Fields marked with <strong className="text-ink/80">*</strong> are required for graduated alumni. If you are a current student, fill in your year above.
+                    </div>
+                  )}
                 </div>
 
                 <Button type="submit" variant="accent" size="lg" className="w-full mt-2" disabled={alumniForm.formState.isSubmitting}>

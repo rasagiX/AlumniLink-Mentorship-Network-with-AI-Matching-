@@ -38,6 +38,13 @@ def create_request(
     if not mentor:
         raise HTTPException(status_code=404, detail="Mentor not found or not registered.")
 
+    # Prevent a student who is also a peer mentor from requesting themselves
+    if mentor.user_id == student.id:
+        raise HTTPException(
+            status_code=400,
+            detail="You cannot send a mentorship request to yourself."
+        )
+
     existing = db.query(MentorshipRequest).filter(
         MentorshipRequest.student_id == student.id,
         MentorshipRequest.mentor_id == mentor.id,

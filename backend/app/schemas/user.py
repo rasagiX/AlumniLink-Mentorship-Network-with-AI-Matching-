@@ -33,8 +33,11 @@ class UserCreate(BaseModel):
 class AlumniRegisterRequest(BaseModel):
     """
     Alumni or student mentor application.
-    - Graduated alumni: year = None (or omitted)
-    - Student mentor: year = 2, 3, 4, 5, or 6 (must be 2nd year minimum)
+
+    Rules:
+    - year = None  → graduated alumni  → domain, title, company, linkedin_url REQUIRED
+    - year = 2–6   → student mentor    → professional fields optional, linkedin_url REQUIRED
+    - linkedin_url is required for everyone
     """
     name: str = Field(min_length=2)
     email: EmailStr
@@ -43,7 +46,6 @@ class AlumniRegisterRequest(BaseModel):
     company: Optional[str] = Field(default=None, max_length=200)
     domain: Optional[str] = Field(default=None, max_length=100)
     linkedin_url: Optional[str] = Field(default=None, max_length=300)
-    # Year of study — only for student mentors, leave blank if graduated alumni
     year: Optional[int] = Field(default=None, ge=1, le=6)
 
     @field_validator("email")
@@ -56,10 +58,33 @@ class AlumniRegisterRequest(BaseModel):
     def minimum_year(cls, v: Optional[int]) -> Optional[int]:
         if v is not None and v < 2:
             raise ValueError(
-                "You must be in 2nd year or above to apply as a student mentor. "
+                "You must be in 2nd year or above to apply as a peer mentor. "
                 "1st year students are not eligible."
             )
         return v
+
+    def model_post_init(self, __context: object) -> None:
+        """Cross-field validation: alumni must provide professional details + LinkedIn."""
+        is_student_mentor = self.year is not None and self.year >= 2
+
+        # LinkedIn is required for everyone
+        if not self.linkedin_url or not self.linkedin_url.strip():
+            raise ValueError("LinkedIn profile URL is required.")
+
+        # Graduated alumni must provide domain, title, and company
+        if not is_student_mentor:
+            missing = []
+            if not self.domain or not self.domain.strip():
+                missing.append("domain")
+            if not self.title or not self.title.strip():
+                missing.append("job title")
+            if not self.company or not self.company.strip():
+                missing.append("company")
+            if missing:
+                raise ValueError(
+                    f"Graduated alumni must provide: {', '.join(missing)}. "
+                    f"If you are a current student, please enter your year of study."
+                )
 
 
 class UserLogin(BaseModel):

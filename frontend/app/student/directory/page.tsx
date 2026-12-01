@@ -9,6 +9,7 @@ import {
   Loader2, AlertCircle, Send, Clock, CalendarDays, Timer,
   Sparkles, Star, Zap, ChevronDown, ChevronUp,
   MessageSquare, BookOpen, RotateCcw, BrainCircuit,
+  GraduationCap, Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/portal-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -569,21 +570,80 @@ export default function MentorDirectoryPage() {
               <Loader2 className="h-4 w-4 animate-spin" /> Loading mentors…
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleMentors.map((mentor) => (
-                <DirectoryCard
-                  key={mentor.id}
-                  mentor={mentor}
-                  alreadyRequested={requestedIds.has(mentor.id)}
-                  onRequest={() => openRequest(mentor.id, mentor.name, mentor.title, mentor.company)}
-                />
-              ))}
-              {visibleMentors.length === 0 && (
-                <div className="col-span-full flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line/60 py-16 text-center">
-                  <ShieldAlert className="h-6 w-6 text-muted/40" />
-                  <p className="text-sm text-muted/60">No mentors available yet.</p>
-                </div>
-              )}
+            <div className="space-y-10">
+              {/* ── Alumni Mentors ── */}
+              {(() => {
+                const alumni = visibleMentors.filter((m) => m.mentor_type !== "student_mentor");
+                return (
+                  <div>
+                    <div className="mb-4 flex items-center gap-3">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-role-mentor/10">
+                        <Users className="h-4 w-4 text-role-mentor" />
+                      </div>
+                      <div>
+                        <h2 className="font-display text-lg font-semibold text-ink">Alumni Mentors</h2>
+                        <p className="text-xs text-muted/60">Industry professionals guiding your career path</p>
+                      </div>
+                      <span className="ml-auto rounded-full border border-line/60 bg-surface2 px-2.5 py-0.5 text-xs text-muted/70">
+                        {alumni.length} available
+                      </span>
+                    </div>
+                    {alumni.length === 0 ? (
+                      <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line/60 py-10 text-center">
+                        <p className="text-sm text-muted/50">No alumni mentors available yet.</p>
+                      </div>
+                    ) : (
+                      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {alumni.map((mentor) => (
+                          <DirectoryCard
+                            key={mentor.id}
+                            mentor={mentor}
+                            alreadyRequested={requestedIds.has(mentor.id)}
+                            onRequest={() => openRequest(mentor.id, mentor.name, mentor.title, mentor.company)}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* ── Peer Mentors ── */}
+              {(() => {
+                const peers = visibleMentors.filter((m) => m.mentor_type === "student_mentor");
+                return (
+                  <div>
+                    <div className="mb-4 flex items-center gap-3">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-role-student/10">
+                        <GraduationCap className="h-4 w-4 text-role-student" />
+                      </div>
+                      <div>
+                        <h2 className="font-display text-lg font-semibold text-ink">Peer Mentors</h2>
+                        <p className="text-xs text-muted/60">Senior students sharing their experience with you</p>
+                      </div>
+                      <span className="ml-auto rounded-full border border-line/60 bg-surface2 px-2.5 py-0.5 text-xs text-muted/70">
+                        {peers.length} available
+                      </span>
+                    </div>
+                    {peers.length === 0 ? (
+                      <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line/60 py-10 text-center">
+                        <p className="text-sm text-muted/50">No peer mentors available yet.</p>
+                      </div>
+                    ) : (
+                      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {peers.map((mentor) => (
+                          <DirectoryCard
+                            key={mentor.id}
+                            mentor={mentor}
+                            alreadyRequested={requestedIds.has(mentor.id)}
+                            onRequest={() => openRequest(mentor.id, mentor.name, mentor.title, mentor.company)}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>
