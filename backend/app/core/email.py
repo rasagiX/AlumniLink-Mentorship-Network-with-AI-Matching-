@@ -198,14 +198,7 @@ class _Emails:
     ) -> None:
         body = (
             _h1(f"Welcome to AlumniLink, {student_name}!") +
-            _p("Your account has been created successfully. You are now a verified member of the AlumniLink Mentorship Network.") +
-            _divider() +
-            _p("<strong>What's next?</strong>") +
-            "<ul style='margin:0 0 16px;padding-left:20px;color:#334155;font-size:15px;line-height:2;'>"
-            "<li>Browse the <strong>Mentor Directory</strong> to find the right mentor</li>"
-            "<li>Use <strong>AI Matching</strong> for personalised recommendations</li>"
-            "<li>Send a <strong>mentorship request</strong> to start your programme</li>"
-            "</ul>" +
+            _p("Your account has been created successfully. You can now log in and start your mentorship journey.") +
             _divider() +
             _p("If you did not create this account, please ignore this email.", muted=True) +
             _btn("Go to My Dashboard", f"{PLATFORM_URL}/student/dashboard")
