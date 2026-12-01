@@ -64,7 +64,7 @@ const alumniSchema = z.object({
   title:        z.string().optional(),
   company:      z.string().optional(),
   domain:       z.string().optional(),
-  linkedin_url: z.string().min(1, "LinkedIn URL is required").url("Enter a valid LinkedIn URL"),
+  linkedin_url: z.string().url("Enter a valid LinkedIn URL").optional().or(z.literal("")),
 }).superRefine((data, ctx) => {
   const isStudentMentor = data.year !== undefined && data.year >= 2;
   if (!isStudentMentor) {
@@ -414,7 +414,7 @@ export default function AuthPage() {
                     </Field>
                   </div>
                   <div>
-                    <Field label="LinkedIn URL *" error={alumniForm.formState.errors.linkedin_url?.message}>
+                    <Field label="LinkedIn URL (optional)" error={alumniForm.formState.errors.linkedin_url?.message}>
                       <Input id="a-linkedin" type="url" placeholder="https://linkedin.com/in/yourname" {...alumniForm.register("linkedin_url")} />
                     </Field>
                   </div>

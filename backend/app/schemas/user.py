@@ -35,9 +35,9 @@ class AlumniRegisterRequest(BaseModel):
     Alumni or student mentor application.
 
     Rules:
-    - year = None  → graduated alumni  → domain, title, company, linkedin_url REQUIRED
-    - year = 2–4   → peer mentor       → professional fields optional, linkedin_url REQUIRED
-    - linkedin_url is required for everyone
+    - year = None  → graduated alumni  → domain, title, company REQUIRED
+    - year = 2–4   → peer mentor       → all professional fields optional
+    - linkedin_url is optional for everyone
     """
     name: str = Field(min_length=2)
     email: EmailStr
@@ -67,9 +67,10 @@ class AlumniRegisterRequest(BaseModel):
         """Cross-field validation: alumni must provide professional details + LinkedIn."""
         is_student_mentor = self.year is not None and self.year >= 2
 
-        # LinkedIn is required for everyone
-        if not self.linkedin_url or not self.linkedin_url.strip():
-            raise ValueError("LinkedIn profile URL is required.")
+        # LinkedIn is optional — just validate format if provided
+        if self.linkedin_url and self.linkedin_url.strip():
+            if not self.linkedin_url.startswith("http"):
+                raise ValueError("LinkedIn URL must be a valid URL starting with http.")
 
         # Graduated alumni must provide domain, title, and company
         if not is_student_mentor:
