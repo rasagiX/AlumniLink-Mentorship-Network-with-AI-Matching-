@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import {
   CheckCircle2, Circle, Lock, UploadCloud, Video, FileCheck2,
   Loader2, AlertCircle, PlayCircle, Map, BookOpen, ClipboardList,
-  Link2, FileText, ExternalLink, Download, FolderOpen, Flag,
+  Link2, FileText, ExternalLink, Download, FolderOpen, Flag, Award,
 } from "lucide-react";
 import { PageHeader } from "@/components/portal-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,7 +41,7 @@ interface LMSModule {
 interface Cycle {
   id: string; student_name: string; mentor_name: string;
   domain: string | null; total_weeks: number; current_week: number;
-  roadmap: string | null; modules: LMSModule[];
+  is_active: boolean; roadmap: string | null; modules: LMSModule[];
 }
 
 type Tab = "roadmap" | "modules" | "recordings" | "assignments" | "downloads";
@@ -143,6 +143,7 @@ export default function StudentLmsPage() {
   const [pageError, setPageError] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<Tab>("modules");
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [certLoading, setCertLoading] = React.useState(false);
 
   const fetchCycle = React.useCallback(async () => {
     try {
@@ -187,17 +188,38 @@ export default function StudentLmsPage() {
     <div>
       <PageHeader
         title={`${cycle.domain ?? "Mentorship"} — My LMS`}
-        description={`Mentor: ${cycle.mentor_name} · Week ${cycle.current_week} of ${cycle.total_weeks}`}
+        description={`Mentor: ${cycle.mentor_name} · Week ${cycle.current_week} of ${cycle.total_weeks}${!cycle.is_active ? " · Completed" : ""}`}
         actions={
-          currentWeekMod?.live_class_url ? (
-            <a href={`/video-class/${cycleId}?week=${cycle.current_week}`}>
-              <Button size="sm" className="gap-2"><Video className="h-3.5 w-3.5" /> Join Live Class</Button>
-            </a>
-          ) : (
-            <a href={`/video-class/${cycleId}`}>
-              <Button size="sm" variant="outline"><Video className="h-3.5 w-3.5" /> Start Video Class</Button>
-            </a>
-          )
+          <div className="flex items-center gap-2">
+            {/* Certificate — only when cycle is complete */}
+            {!cycle.is_active && (
+              <Button size="sm" variant="outline" disabled={certLoading} onClick={async () => {
+                setCertLoading(true);
+                const res = await fetch(`/api/lms/cycles/${cycleId}/certificate`);
+                const d = await res.json();
+                setCertLoading(false);
+                const url = d.download_url || d;
+                if (url) window.open(url as string, "_blank");
+              }}>
+                {certLoading
+                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  : <Award className="h-3.5 w-3.5 text-yellow-500" />}
+                My Certificate
+              </Button>
+            )}
+            {/* Video class button — only while active */}
+            {cycle.is_active && (
+              currentWeekMod?.live_class_url ? (
+                <a href={`/video-class/${cycleId}?week=${cycle.current_week}`}>
+                  <Button size="sm" className="gap-2"><Video className="h-3.5 w-3.5" /> Join Live Class</Button>
+                </a>
+              ) : (
+                <a href={`/video-class/${cycleId}`}>
+                  <Button size="sm" variant="outline"><Video className="h-3.5 w-3.5" /> Start Video Class</Button>
+                </a>
+              )
+            )}
+          </div>
         }
       />
 

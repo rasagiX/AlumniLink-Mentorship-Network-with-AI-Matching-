@@ -10,7 +10,7 @@ import {
   AlertCircle, Plus, Trash2, ChevronRight, FileCheck2,
   Video, BookOpen, Map, Mic, Link2, Save,
   PlayCircle, X, UploadCloud, FileText, FolderOpen,
-  RotateCcw, Flag, Star, Download,
+  RotateCcw, Flag, Star, Download, Award, StopCircle,
 } from "lucide-react";
 import { PageHeader } from "@/components/portal-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,7 +47,7 @@ interface LMSModule {
 interface Cycle {
   id: string; student_name: string; mentor_name: string;
   domain: string | null; total_weeks: number; current_week: number;
-  roadmap: string | null; modules: LMSModule[];
+  is_active: boolean; roadmap: string | null; modules: LMSModule[];
 }
 
 // ---------------------------------------------------------------------------
@@ -263,6 +263,36 @@ export default function MentorLmsPage() {
     setAdvancing(false);
   };
 
+  // ── End cycle + certificate ───────────────────────────────────────────────
+  const [endingCycle,  setEndingCycle]  = React.useState(false);
+  const [certUrl,      setCertUrl]      = React.useState<string | null>(null);
+  const [certLoading,  setCertLoading]  = React.useState(false);
+
+  const onEndCycle = async () => {
+    if (!cycle) return;
+    if (!confirm(`End the cycle with ${cycle.student_name}? This will mark it as complete and generate a certificate. This cannot be undone.`)) return;
+    setEndingCycle(true);
+    setFeedback(null);
+    const res = await fetch(`/api/lms/cycles/${cycle.id}/end`, { method: "PATCH" });
+    const d = await res.json();
+    setEndingCycle(false);
+    if (!res.ok) { setFeedback({ type: "error", msg: d.error ?? "Failed to end cycle." }); return; }
+    setFeedback({ type: "success", msg: d.message });
+    if (d.download_url) setCertUrl(d.download_url);
+    await fetchCycle();
+  };
+
+  const onDownloadCert = async () => {
+    if (!cycle) return;
+    setCertLoading(true);
+    const res = await fetch(`/api/lms/cycles/${cycle.id}/certificate`);
+    const d = await res.json();
+    setCertLoading(false);
+    if (!res.ok) { setFeedback({ type: "error", msg: d.error ?? "Certificate not found." }); return; }
+    const url = d.download_url || d;
+    if (url) window.open(url, "_blank");
+  };
+
   const onSaveRoadmap = async () => {
     if (!cycle) return;
     setSavingRoadmap(true);
@@ -335,12 +365,35 @@ export default function MentorLmsPage() {
     <div>
       <PageHeader
         title={`LMS — ${cycle.student_name}`}
-        description={`${cycle.domain ?? "Mentorship"} · Week ${cycle.current_week} of ${cycle.total_weeks}`}
+        description={`${cycle.domain ?? "Mentorship"} · Week ${cycle.current_week} of ${cycle.total_weeks}${!cycle.is_active ? " · Completed" : ""}`}
         actions={
-          <Button size="sm" variant="outline" disabled={advancing} onClick={onAdvance}>
-            {advancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            Advance to Week {cycle.current_week + 1}
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* Certificate download — shown once cycle is ended */}
+            {!cycle.is_active && (
+              <Button size="sm" variant="outline" disabled={certLoading} onClick={onDownloadCert}>
+                {certLoading
+                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  : <Award className="h-3.5 w-3.5 text-yellow-500" />}
+                Download Certificate
+              </Button>
+            )}
+            {/* Advance week — only while active */}
+            {cycle.is_active && (
+              <Button size="sm" variant="outline" disabled={advancing} onClick={onAdvance}>
+                {advancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                Advance to Week {cycle.current_week + 1}
+              </Button>
+            )}
+            {/* End cycle — only while active */}
+            {cycle.is_active && (
+              <Button size="sm" variant="danger" disabled={endingCycle} onClick={onEndCycle}>
+                {endingCycle
+                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  : <StopCircle className="h-3.5 w-3.5" />}
+                End Cycle
+              </Button>
+            )}
+          </div>
         }
       />
 

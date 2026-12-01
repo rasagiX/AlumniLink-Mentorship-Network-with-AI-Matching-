@@ -167,6 +167,27 @@ class SessionRecording(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class Certificate(Base):
+    """
+    Completion certificate generated when a mentor ends a cycle.
+    PDF is stored in Supabase Storage / local disk via the storage backend.
+    Both student and mentor can download it.
+    """
+
+    __tablename__ = "certificates"
+
+    id = Column(String, primary_key=True, default=_uuid)
+    cycle_id = Column(String, ForeignKey("mentorship_cycles.id"), unique=True, nullable=False, index=True)
+    student_id = Column(String, nullable=False)
+    mentor_id = Column(String, nullable=False)
+    student_name = Column(String, nullable=False)
+    mentor_name = Column(String, nullable=False)
+    domain = Column(String, nullable=True)
+    total_weeks = Column(Integer, nullable=False)
+    storage_key = Column(String, nullable=False, unique=True)   # path in storage
+    issued_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class AlumniApplication(Base):
     """
     Pending alumni registration request — submitted by the alumni themselves.

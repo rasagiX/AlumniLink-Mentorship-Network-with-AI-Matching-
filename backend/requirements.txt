@@ -20,3 +20,5 @@ requests>=2.32.0
 sentence-transformers>=3.0.0   # local embeddings (all-MiniLM-L6-v2), no API key needed
 pgvector>=0.3.0                # SQLAlchemy vector column type + cosine search
 groq>=0.9.0                    # LLM re-ranking via Groq free tier (llama-3.3-70b)
+# Certificate PDF generation
+reportlab>=4.2.0

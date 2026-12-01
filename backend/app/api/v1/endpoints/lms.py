@@ -27,6 +27,7 @@ from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
@@ -733,3 +734,128 @@ def download_assignment(
         if not local_path.is_file():
             raise HTTPException(status_code=404, detail="File not found on disk.")
         return FileResponse(local_path, media_type="application/pdf", filename=assignment.submitted_file_name)
+
+
+# ---------------------------------------------------------------------------
+# Mentor — end cycle + generate certificate
+# ---------------------------------------------------------------------------
+
+class CycleEndOut(BaseModel):
+    cycle_id: str
+    certificate_id: str
+    message: str
+
+    class Config:
+        from_attributes = True
+
+
+@router.patch("/cycles/{cycle_id}/end")
+def end_cycle(
+    cycle_id: str,
+    db: Session = Depends(get_db),
+    mentor_user: User = Depends(require_role("mentor")),
+):
+    """
+    Mentor marks the cycle as complete.
+    - Sets is_active = False
+    - Generates a PDF certificate and stores it
+    - Returns the certificate download URL
+    """
+    from datetime import date
+    from app.core.certificate import generate_certificate
+    from app.models.mentorship_cycle import Certificate
+
+    mentor = _get_mentor_or_404(db, mentor_user)
+    cycle  = _get_mentor_cycle_or_404(db, cycle_id, mentor)
+
+    # Check if certificate already exists
+    existing = db.query(Certificate).filter(Certificate.cycle_id == cycle_id).first()
+    if existing:
+        url = storage.download_url(existing.storage_key, f"certificate_{cycle_id}.pdf")
+        return {
+            "cycle_id": cycle_id,
+            "certificate_id": existing.id,
+            "download_url": url,
+            "message": "Cycle already ended. Certificate already issued.",
+        }
+
+    # Mark cycle inactive
+    cycle.is_active = False
+    db.commit()
+
+    # Generate PDF
+    pdf_bytes = generate_certificate(
+        student_name=cycle.student_name,
+        mentor_name=cycle.mentor_name,
+        domain=cycle.domain or "Mentorship",
+        total_weeks=cycle.total_weeks,
+        completion_date=date.today(),
+    )
+
+    # Store PDF
+    import uuid as _uuid
+    key = f"certificates/{cycle_id}/{_uuid.uuid4().hex[:8]}_certificate.pdf"
+    storage.upload_sync(pdf_bytes, key, "application/pdf")
+
+    # Save record
+    cert = Certificate(
+        cycle_id=cycle_id,
+        student_id=cycle.student_id,
+        mentor_id=cycle.mentor_id,
+        student_name=cycle.student_name,
+        mentor_name=cycle.mentor_name,
+        domain=cycle.domain,
+        total_weeks=cycle.total_weeks,
+        storage_key=key,
+    )
+    db.add(cert)
+    db.commit()
+    db.refresh(cert)
+
+    url = storage.download_url(cert.storage_key, f"certificate_{cycle_id}.pdf")
+    return {
+        "cycle_id": cycle_id,
+        "certificate_id": cert.id,
+        "download_url": url,
+        "message": f"Cycle ended successfully. Certificate issued for {cycle.student_name}.",
+    }
+
+
+@router.get("/cycles/{cycle_id}/certificate")
+def get_certificate(
+    cycle_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Download the completion certificate for a cycle.
+    Accessible by the cycle's student, mentor, or admin.
+    """
+    from app.models.mentorship_cycle import Certificate
+    from fastapi.responses import RedirectResponse
+
+    cert = db.query(Certificate).filter(Certificate.cycle_id == cycle_id).first()
+    if not cert:
+        raise HTTPException(status_code=404, detail="No certificate found for this cycle.")
+
+    # Access check
+    is_admin  = current_user.role == "admin"
+    is_student = cert.student_id == current_user.id
+    is_mentor  = False
+    if current_user.role == "mentor":
+        mentor = db.query(Mentor).filter(Mentor.user_id == current_user.id).first()
+        is_mentor = mentor and mentor.id == cert.mentor_id
+
+    if not (is_admin or is_student or is_mentor):
+        raise HTTPException(status_code=403, detail="Access denied.")
+
+    filename = f"AlumniLink_Certificate_{cert.student_name.replace(' ', '_')}.pdf"
+    url = storage.download_url(cert.storage_key, filename)
+
+    if settings.r2_enabled or settings.supabase_storage_enabled:
+        return RedirectResponse(url=url, status_code=302)
+    else:
+        local_path = Path(settings.UPLOAD_DIR) / "r2_local" / cert.storage_key
+        if not local_path.is_file():
+            raise HTTPException(status_code=404, detail="Certificate file not found.")
+        return FileResponse(local_path, media_type="application/pdf", filename=filename)
