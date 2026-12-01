@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
+from app.core.email import emails
 from app.db.session import get_db
 from app.models.mentor import Mentor
 from app.models.mentorship_cycle import LMSModule, MentorshipCycle, SupportTicket
@@ -56,6 +57,18 @@ def create_request(
     db.add(req)
     db.commit()
     db.refresh(req)
+
+    # Notify mentor about the new request
+    mentor_user = db.query(User).filter(User.id == mentor.user_id).first()
+    if mentor_user:
+        emails.request_sent(
+            mentor_email=mentor_user.email,
+            mentor_name=mentor.name,
+            student_name=student.name,
+            goal=payload.goal,
+            weekly_hours=payload.weekly_hours,
+        )
+
     return _req_out(req, mentor.name)
 
 
@@ -166,6 +179,17 @@ def accept_request(
 
     db.commit()
     db.refresh(req)
+
+    # Notify student their request was accepted
+    if student:
+        emails.request_accepted(
+            student_email=student.email,
+            student_name=student_name,
+            mentor_name=mentor.name,
+            mentor_title=mentor_user.title if hasattr(mentor, "title") else None,
+            mentor_company=mentor.company,
+        )
+
     return _req_out(req, mentor.name, cycle_id=cycle.id)
 
 
@@ -186,6 +210,15 @@ def decline_request(
     db.refresh(req)
 
     student = db.query(User).filter(User.id == req.student_id).first()
+
+    # Notify student their request was declined
+    if student:
+        emails.request_declined(
+            student_email=student.email,
+            student_name=student.name,
+            mentor_name=mentor.name,
+        )
+
     return MentorRequestInboundOut(
         id=req.id,
         student_id=req.student_id,

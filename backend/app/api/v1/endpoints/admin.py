@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_role
+from app.core.email import emails
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.models.mentor import Mentor
@@ -168,6 +169,13 @@ def approve_alumni_application(
     app.status = "approved"
     db.commit()
 
+    # Notify applicant their application was approved
+    emails.application_approved(
+        applicant_email=app.email,
+        applicant_name=app.name,
+        mentor_type=mentor_type,
+    )
+
     return {
         "message": f"{app.name} has been approved as {'a student mentor' if mentor_type == 'student_mentor' else 'an alumni mentor'}. They can now log in.",
         "user_id": user.id,
@@ -195,6 +203,14 @@ def reject_alumni_application(
     app.status = "rejected"
     app.rejection_reason = payload.reason
     db.commit()
+
+    # Notify applicant their application was rejected
+    emails.application_rejected(
+        applicant_email=app.email,
+        applicant_name=app.name,
+        reason=payload.reason,
+    )
+
     return {"message": f"{app.name}'s application has been rejected."}
 
 

@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
 from app.core.config import settings
+from app.core.email import emails
 from app.core.storage import make_storage_key, storage
 from app.db.session import get_db
 from app.models.mentor import Mentor
@@ -813,6 +814,26 @@ def end_cycle(
     db.refresh(cert)
 
     url = storage.download_url(cert.storage_key, f"certificate_{cycle_id}.pdf")
+
+    # Notify both student and mentor by email
+    student_user = db.query(User).filter(User.id == cycle.student_id).first()
+    mentor_user  = db.query(User).filter(User.id == cycle.mentor_id).first()
+    # mentor_id on cycle is the Mentor roster id — look up via Mentor model
+    from app.models.mentor import Mentor as MentorModel
+    mentor_roster = db.query(MentorModel).filter(MentorModel.id == cycle.mentor_id).first()
+    if mentor_roster and mentor_roster.user_id:
+        mentor_user = db.query(User).filter(User.id == mentor_roster.user_id).first()
+
+    emails.cycle_ended(
+        student_email=student_user.email if student_user else "",
+        student_name=cycle.student_name,
+        mentor_email=mentor_user.email if mentor_user else "",
+        mentor_name=cycle.mentor_name,
+        domain=cycle.domain or "Mentorship",
+        total_weeks=cycle.total_weeks,
+        certificate_url=url,
+    )
+
     return {
         "cycle_id": cycle_id,
         "certificate_id": cert.id,

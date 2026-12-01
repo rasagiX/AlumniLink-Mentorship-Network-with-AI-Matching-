@@ -71,7 +71,18 @@ class Settings(BaseSettings):
     def supabase_storage_enabled(self) -> bool:
         return bool(self.SUPABASE_URL and self.SUPABASE_SERVICE_KEY and self.SUPABASE_BUCKET)
 
-    # ── AI Mentor Matching ─────────────────────────────────────────────────
+    # ── Email notifications (smtplib — works like nodemailer) ─────────────
+    # Add these in Render → Environment after generating a Gmail App Password.
+    # Leave blank to disable email sending (app won't crash).
+    SMTP_HOST:     str = "smtp.gmail.com"
+    SMTP_PORT:     int = 587
+    SMTP_USER:     str = ""   # your-gmail@gmail.com
+    SMTP_PASSWORD: str = ""   # 16-char Gmail App Password
+    FROM_EMAIL:    str = ""   # AlumniLink <your-gmail@gmail.com>
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.SMTP_USER and self.SMTP_PASSWORD)
     # Groq free tier — get key at https://console.groq.com (no billing needed)
     GROQ_API_KEY: str = ""
     # LLM model for re-ranking (free on Groq)
