@@ -189,6 +189,33 @@ PLATFORM_URL = "https://alumnilink-mentorship-jmsmyjwub-rasagixs-projects.vercel
 class _Emails:
     """Namespace for all notification helpers."""
 
+    # ── 0. Student account created successfully ───────────────────────────────
+    def student_welcome(
+        self,
+        *,
+        student_email: str,
+        student_name: str,
+    ) -> None:
+        body = (
+            _h1(f"Welcome to AlumniLink, {student_name}! 🎉") +
+            _p("Your student account has been created successfully. You are now part of the AlumniLink Mentorship Network.") +
+            _divider() +
+            _p("Here's what you can do next:") +
+            "<ul style='margin:0 0 16px;padding-left:20px;color:#334155;font-size:15px;line-height:2;'>"
+            "<li>Browse our <strong>Mentor Directory</strong> to find the right mentor for your goals</li>"
+            "<li>Use <strong>AI Matching</strong> to get personalised mentor recommendations</li>"
+            "<li>Send a <strong>mentorship request</strong> and start your 12-week programme</li>"
+            "</ul>" +
+            _divider() +
+            _p("Your college email is your verified identity on AlumniLink. Keep it safe.", muted=True) +
+            _btn("Go to My Dashboard", f"{PLATFORM_URL}/student/dashboard")
+        )
+        send_email(
+            to=student_email,
+            subject="🎓 Welcome to AlumniLink — Your account is ready!",
+            html=_base_template("Welcome to AlumniLink", body),
+        )
+
     # ── 1. Student sends a mentorship request → notify mentor ────────────────
     def request_sent(
         self,

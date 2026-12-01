@@ -97,6 +97,13 @@ def register_student(payload: UserCreate, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    # Welcome email
+    emails.student_welcome(
+        student_email=user.email,
+        student_name=user.name,
+    )
+
     return _issue_token(user)
 
 
