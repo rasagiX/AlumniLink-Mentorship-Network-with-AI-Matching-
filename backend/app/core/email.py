@@ -197,23 +197,23 @@ class _Emails:
         student_name: str,
     ) -> None:
         body = (
-            _h1(f"Welcome to AlumniLink, {student_name}! 🎉") +
-            _p("Your student account has been created successfully. You are now part of the AlumniLink Mentorship Network.") +
+            _h1(f"Welcome to AlumniLink, {student_name}!") +
+            _p("Your account has been created successfully. You are now a verified member of the AlumniLink Mentorship Network.") +
             _divider() +
-            _p("Here's what you can do next:") +
+            _p("<strong>What's next?</strong>") +
             "<ul style='margin:0 0 16px;padding-left:20px;color:#334155;font-size:15px;line-height:2;'>"
-            "<li>Browse our <strong>Mentor Directory</strong> to find the right mentor for your goals</li>"
-            "<li>Use <strong>AI Matching</strong> to get personalised mentor recommendations</li>"
-            "<li>Send a <strong>mentorship request</strong> and start your 12-week programme</li>"
+            "<li>Browse the <strong>Mentor Directory</strong> to find the right mentor</li>"
+            "<li>Use <strong>AI Matching</strong> for personalised recommendations</li>"
+            "<li>Send a <strong>mentorship request</strong> to start your programme</li>"
             "</ul>" +
             _divider() +
-            _p("Your college email is your verified identity on AlumniLink. Keep it safe.", muted=True) +
+            _p("If you did not create this account, please ignore this email.", muted=True) +
             _btn("Go to My Dashboard", f"{PLATFORM_URL}/student/dashboard")
         )
         send_email(
             to=student_email,
-            subject="🎓 Welcome to AlumniLink — Your account is ready!",
-            html=_base_template("Welcome to AlumniLink", body),
+            subject="Welcome to AlumniLink — Your account has been created successfully ✅",
+            html=_base_template("Account Created Successfully", body),
         )
 
     # ── 1. Student sends a mentorship request → notify mentor ────────────────
