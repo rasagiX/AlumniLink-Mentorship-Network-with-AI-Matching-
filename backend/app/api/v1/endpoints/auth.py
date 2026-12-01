@@ -197,3 +197,61 @@ def demo_login(payload: DemoLoginRequest, db: Session = Depends(get_db)):
             detail="Demo accounts not seeded. Run `python -m scripts.seed`.",
         )
     return _issue_token(user)
+
+
+# ---------------------------------------------------------------------------
+# Email diagnostic endpoint (admin only — remove after testing)
+# ---------------------------------------------------------------------------
+
+@router.post("/test-email")
+def test_email_sending(
+    current_user: User = Depends(require_role("admin")),
+):
+    """Admin-only: test whether SMTP email sending is working."""
+    import smtplib
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+
+    result = {
+        "smtp_host": settings.SMTP_HOST,
+        "smtp_port": settings.SMTP_PORT,
+        "smtp_user": settings.SMTP_USER,
+        "smtp_password_set": bool(settings.SMTP_PASSWORD),
+        "smtp_password_length": len(settings.SMTP_PASSWORD) if settings.SMTP_PASSWORD else 0,
+        "email_enabled": settings.email_enabled,
+        "from_email": settings.FROM_EMAIL,
+        "status": "pending",
+        "error": None,
+    }
+
+    if not settings.email_enabled:
+        result["status"] = "disabled"
+        result["error"] = "SMTP_USER or SMTP_PASSWORD not set in environment"
+        return result
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = "AlumniLink — SMTP Test"
+        msg["From"]    = settings.FROM_EMAIL or settings.SMTP_USER
+        msg["To"]      = current_user.email
+        msg.attach(MIMEText("<h1>SMTP is working!</h1>", "html", "utf-8"))
+
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.ehlo()
+            server.starttls()
+            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+            server.sendmail(settings.SMTP_USER, [current_user.email], msg.as_string())
+
+        result["status"] = "success"
+        result["message"] = f"Test email sent to {current_user.email}"
+    except smtplib.SMTPAuthenticationError as e:
+        result["status"] = "auth_error"
+        result["error"] = f"Gmail rejected credentials. Use an App Password, not your regular password. Detail: {str(e)}"
+    except smtplib.SMTPConnectError as e:
+        result["status"] = "connect_error"
+        result["error"] = f"Cannot connect to {settings.SMTP_HOST}:{settings.SMTP_PORT} — port may be blocked. Detail: {str(e)}"
+    except Exception as e:
+        result["status"] = "error"
+        result["error"] = f"{type(e).__name__}: {str(e)}"
+
+    return result
