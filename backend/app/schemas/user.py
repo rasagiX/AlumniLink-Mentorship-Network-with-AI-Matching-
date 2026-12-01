@@ -1,8 +1,21 @@
 from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.core.config import settings
 
 Role = Literal["student", "mentor", "admin"]
+
+
+def _require_college_email(email: str) -> str:
+    """Validates that the email belongs to the configured college domain."""
+    domain = settings.COLLEGE_EMAIL_DOMAIN
+    if domain and not email.lower().endswith(f"@{domain}"):
+        raise ValueError(
+            f"Only {domain} email addresses are allowed. "
+            f"Please use your college email to register."
+        )
+    return email.lower()
 
 
 class UserCreate(BaseModel):
@@ -11,17 +24,26 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=8)
     role: Literal["student", "mentor"] = "student"
 
+    @field_validator("email")
+    @classmethod
+    def college_email_only(cls, v: str) -> str:
+        return _require_college_email(v)
+
 
 class AlumniRegisterRequest(BaseModel):
     """Alumni submit this — creates a pending approval request, NOT an account yet."""
     name: str = Field(min_length=2)
     email: EmailStr
     password: str = Field(min_length=8)
-    # Optional professional info shown to admin for review
     title: Optional[str] = Field(default=None, max_length=200)
     company: Optional[str] = Field(default=None, max_length=200)
     domain: Optional[str] = Field(default=None, max_length=100)
     linkedin_url: Optional[str] = Field(default=None, max_length=300)
+
+    @field_validator("email")
+    @classmethod
+    def college_email_only(cls, v: str) -> str:
+        return _require_college_email(v)
 
 
 class UserLogin(BaseModel):

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
+from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models.mentor import Mentor
@@ -65,6 +66,14 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
 
     if not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    # Students must use their college email
+    domain = settings.COLLEGE_EMAIL_DOMAIN
+    if domain and user.role == "student" and not email.endswith(f"@{domain}"):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Students must sign in with their college email (@{domain}).",
+        )
 
     return _issue_token(user)
 

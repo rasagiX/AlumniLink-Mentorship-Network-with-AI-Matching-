@@ -28,6 +28,9 @@ const ROLE_HOME: Record<Role, string> = {
 };
 
 // ─── Schemas ───────────────────────────────────────────────────────────────
+const COLLEGE_DOMAIN = "medhaviskillsuniversity.edu.in";
+const collegeEmailMsg = `Only @${COLLEGE_DOMAIN} email addresses are allowed`;
+
 const loginSchema = z.object({
   email:    z.string().min(1, "Required").email("Enter a valid email"),
   password: z.string().min(1, "Required"),
@@ -36,7 +39,11 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 const studentSchema = z.object({
   name:            z.string().min(2, "Enter your full name"),
-  email:           z.string().min(1, "Required").email("Enter a valid email"),
+  email:           z.string().min(1, "Required")
+                     .email("Enter a valid email")
+                     .refine((e) => e.toLowerCase().endsWith(`@${COLLEGE_DOMAIN}`), {
+                       message: collegeEmailMsg,
+                     }),
   password:        z.string().min(8, "At least 8 characters"),
   confirmPassword: z.string().min(1, "Required"),
 }).refine((d) => d.password === d.confirmPassword, {
@@ -47,7 +54,11 @@ type StudentValues = z.infer<typeof studentSchema>;
 
 const alumniSchema = z.object({
   name:         z.string().min(2, "Enter your full name"),
-  email:        z.string().min(1, "Required").email("Enter a valid email"),
+  email:        z.string().min(1, "Required")
+                  .email("Enter a valid email")
+                  .refine((e) => e.toLowerCase().endsWith(`@${COLLEGE_DOMAIN}`), {
+                    message: collegeEmailMsg,
+                  }),
   password:     z.string().min(8, "At least 8 characters"),
   title:        z.string().optional(),
   company:      z.string().optional(),
@@ -319,7 +330,8 @@ export default function AuthPage() {
                   <Input id="s-name" placeholder="Jordan Alvarez" autoComplete="name" {...studentForm.register("name")} />
                 </Field>
                 <Field label="College email" error={studentForm.formState.errors.email?.message}>
-                  <Input id="s-email" type="email" placeholder="you@college.edu" autoComplete="email" {...studentForm.register("email")} />
+                  <Input id="s-email" type="email" placeholder={`you@${COLLEGE_DOMAIN}`} autoComplete="email" {...studentForm.register("email")} />
+                  <p className="mt-1 text-[11px] text-muted/60">Must be your college email ending in @{COLLEGE_DOMAIN}</p>
                 </Field>
                 <Field label="Password" error={studentForm.formState.errors.password?.message}>
                   <Input id="s-password" type="password" placeholder="At least 8 characters" autoComplete="new-password" {...studentForm.register("password")} />
@@ -351,7 +363,8 @@ export default function AuthPage() {
                   </div>
                   <div className="col-span-2">
                     <Field label="Email" error={alumniForm.formState.errors.email?.message}>
-                      <Input id="a-email" type="email" placeholder="you@company.com" autoComplete="email" {...alumniForm.register("email")} />
+                      <Input id="a-email" type="email" placeholder={`you@${COLLEGE_DOMAIN}`} autoComplete="email" {...alumniForm.register("email")} />
+                      <p className="mt-1 text-[11px] text-muted/60">Must be your college email ending in @{COLLEGE_DOMAIN}</p>
                     </Field>
                   </div>
                   <div className="col-span-2">

@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     UPLOAD_DIR: str = "uploads"
 
+    # ── College email restriction ──────────────────────────────────────────
+    # Only students registering with this domain are allowed.
+    # Set to "" to disable the restriction (e.g. for testing).
+    COLLEGE_EMAIL_DOMAIN: str = "medhaviskillsuniversity.edu.in"
+
     # ── Cloudflare R2 ─────────────────────────────────────────────────────
     R2_ACCOUNT_ID: str = ""
     R2_ACCESS_KEY_ID: str = ""
