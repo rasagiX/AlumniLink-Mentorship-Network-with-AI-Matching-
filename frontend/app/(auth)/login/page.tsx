@@ -54,11 +54,7 @@ type StudentValues = z.infer<typeof studentSchema>;
 
 const alumniSchema = z.object({
   name:         z.string().min(2, "Enter your full name"),
-  email:        z.string().min(1, "Required")
-                  .email("Enter a valid email")
-                  .refine((e) => e.toLowerCase().endsWith(`@${COLLEGE_DOMAIN}`), {
-                    message: collegeEmailMsg,
-                  }),
+  email:        z.string().min(1, "Required").email("Enter a valid email"),
   password:     z.string().min(8, "At least 8 characters"),
   year:         z.coerce.number().min(2, "Must be 2nd year or above").max(4, "Must be 4th year or below").optional().or(z.literal("").transform(() => undefined)),
   title:        z.string().optional(),
@@ -67,6 +63,13 @@ const alumniSchema = z.object({
   linkedin_url: z.string().url("Enter a valid LinkedIn URL").optional().or(z.literal("")),
 }).superRefine((data, ctx) => {
   const isStudentMentor = data.year !== undefined && data.year >= 2;
+
+  // Peer mentors must use college email
+  if (isStudentMentor && !data.email.toLowerCase().endsWith(`@${COLLEGE_DOMAIN}`)) {
+    ctx.addIssue({ code: "custom", path: ["email"], message: `Peer mentors must use their college email (@${COLLEGE_DOMAIN})` });
+  }
+
+  // Graduated alumni must fill professional fields
   if (!isStudentMentor) {
     if (!data.domain?.trim()) {
       ctx.addIssue({ code: "custom", path: ["domain"], message: "Domain is required for alumni" });
@@ -379,8 +382,12 @@ export default function AuthPage() {
                   </div>
                   <div className="col-span-2">
                     <Field label="Email" error={alumniForm.formState.errors.email?.message}>
-                      <Input id="a-email" type="email" placeholder={`you@${COLLEGE_DOMAIN}`} autoComplete="email" {...alumniForm.register("email")} />
-                      <p className="mt-1 text-[11px] text-muted/60">Must be your college email ending in @{COLLEGE_DOMAIN}</p>
+                      <Input id="a-email" type="email"
+                        placeholder={isStudentMentor ? `you@${COLLEGE_DOMAIN}` : "you@company.com"}
+                        autoComplete="email" {...alumniForm.register("email")} />
+                      {isStudentMentor && (
+                        <p className="mt-1 text-[11px] text-muted/60">Must be your college email ending in @{COLLEGE_DOMAIN}</p>
+                      )}
                     </Field>
                   </div>
                   <div className="col-span-2">

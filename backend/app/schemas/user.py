@@ -51,7 +51,11 @@ class AlumniRegisterRequest(BaseModel):
     @field_validator("email")
     @classmethod
     def college_email_only(cls, v: str) -> str:
-        return _require_college_email(v)
+        # Alumni who are graduated professionals can use any email.
+        # Only peer mentors (students) need the college email.
+        # We enforce the college email conditionally in model_post_init
+        # based on whether year is set.
+        return v.lower()
 
     @field_validator("year")
     @classmethod
@@ -64,13 +68,16 @@ class AlumniRegisterRequest(BaseModel):
         return v
 
     def model_post_init(self, __context: object) -> None:
-        """Cross-field validation: alumni must provide professional details + LinkedIn."""
+        """Cross-field validation."""
         is_student_mentor = self.year is not None and self.year >= 2
 
-        # LinkedIn is optional — just validate format if provided
-        if self.linkedin_url and self.linkedin_url.strip():
-            if not self.linkedin_url.startswith("http"):
-                raise ValueError("LinkedIn URL must be a valid URL starting with http.")
+        # Peer mentors must use their college email
+        if is_student_mentor:
+            domain = settings.COLLEGE_EMAIL_DOMAIN
+            if domain and not self.email.endswith(f"@{domain}"):
+                raise ValueError(
+                    f"Peer mentors must use their college email (@{domain})."
+                )
 
         # Graduated alumni must provide domain, title, and company
         if not is_student_mentor:
