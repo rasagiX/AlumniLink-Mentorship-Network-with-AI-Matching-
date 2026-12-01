@@ -9,7 +9,10 @@ export function extractFastAPIError(data: unknown, fallback = "Something went wr
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail) && detail.length > 0) {
     const first = detail[0] as { msg?: string };
-    if (typeof first?.msg === "string") return first.msg;
+    if (typeof first?.msg === "string") {
+      // Strip Pydantic v2's "Value error, " prefix
+      return first.msg.replace(/^Value error,\s*/i, "");
+    }
   }
   return fallback;
 }
